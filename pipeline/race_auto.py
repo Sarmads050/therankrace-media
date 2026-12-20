@@ -132,6 +132,30 @@ _add("co2pc", "EN.GHG.CO2.PC.CE.AR5", "TOP 10 COUNTRIES BY", "CO2 PER PERSON", "
 _add("healthpc", "SH.XPD.CHEX.PC.CD", "TOP 10 COUNTRIES BY", "HEALTH SPENDING PER PERSON", "usdpc", "more health spending per person (US dollars)",
      "health spending per person", "current health expenditure per capita, current US dollars", 2000)
 
+# 2026-12-20: fresh topics (World Bank data to 2023/2024) because the older ones ran out or ended in 2021-2022
+_add("gni", "NY.GNP.MKTP.CD", "TOP 10 BIGGEST", "NATIONAL INCOMES (GNI)", "usd", "more national income", "national income",
+     "gross national income, current US dollars", 1962)
+_add("savings", "NY.GNS.ICTR.CD", "TOP 10 COUNTRIES THAT", "SAVE THE MOST MONEY", "usd", "more savings", "national savings",
+     "gross savings, current US dollars", 1970)
+_add("govspend", "NE.CON.GOVT.CD", "TOP 10 BIGGEST", "GOVERNMENT SPENDERS", "usd", "more government spending", "government spending",
+     "general government final consumption, current US dollars", 1970)
+_add("merchexp", "TX.VAL.MRCH.CD.WT", "TOP 10 BIGGEST", "GOODS EXPORTERS", "usd", "more goods exports", "goods exports",
+     "merchandise exports, current US dollars", 1960)
+_add("merchimp", "TM.VAL.MRCH.CD.WT", "TOP 10 BIGGEST", "GOODS IMPORTERS", "usd", "more goods imports", "goods imports",
+     "merchandise imports, current US dollars", 1960)
+_add("female", "SP.POP.TOTL.FE.IN", "TOP 10 COUNTRIES WITH MOST", "WOMEN AND GIRLS", "count", "more women and girls", "women and girls",
+     "female population", 1960)
+_add("male", "SP.POP.TOTL.MA.IN", "TOP 10 COUNTRIES WITH MOST", "MEN AND BOYS", "count", "more men and boys", "men and boys",
+     "male population", 1960)
+_add("arable", "AG.LND.ARBL.HA", "TOP 10 COUNTRIES WITH THE MOST", "CROP LAND", "num", "more crop land (hectares)", "crop land",
+     "arable land, hectares", 1961)
+_add("gdpreal", "NY.GDP.MKTP.KD", "TOP 10 BIGGEST ECONOMIES", "AFTER INFLATION", "usd", "a bigger economy after inflation", "economy size after inflation",
+     "GDP, constant 2015 US dollars", 1960)
+_add("capital", "NE.GDI.TOTL.CD", "TOP 10 COUNTRIES THAT", "INVEST MOST AT HOME", "usd", "more investment at home", "investment at home",
+     "gross capital formation, current US dollars", 1970)
+_add("totalspend", "NE.CON.TOTL.CD", "TOP 10 BIGGEST", "SPENDING COUNTRIES", "usd", "more total spending", "total spending",
+     "final consumption expenditure, current US dollars", 1970)
+
 
 TARGET = 85.0  # seconds of race motion (+6.8 s tail = ~92 s). Owner's rule (2026-11-21): every video is at least 90 s and max 2 min
 CAP_GAP_S = 4.4  # at least this many seconds between two captions (reading time)

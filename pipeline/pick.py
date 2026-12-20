@@ -31,7 +31,7 @@ CAT = {
     "co2": "climate", "ghg": "climate", "methane": "climate", "n2o": "climate", "co2pc": "climate", "forest": "climate", "elecpc": "climate",
     "energypc": "climate", "renewelec": "climate",
     "airpax": "transport", "airdep": "transport", "containers": "transport", "railkm": "transport",
-    "healthpc": "health", "lifeexp": "health", "beds": "health", "doctors": "health", "fertility": "health", "aid": "finance",
+    "gdpreal": "economy", "totalspend": "economy", "healthpc": "health", "lifeexp": "health", "beds": "health", "doctors": "health", "fertility": "health", "aid": "finance",
 }
 PRIOR = {"military": 1.25, "economy": 1.2, "finance": 1.15, "trade": 1.1, "people": 1.15, "tech": 1.1, "climate": 1.0, "industry": 1.0,
          "transport": 0.95, "health": 1.0, "food": 0.9}

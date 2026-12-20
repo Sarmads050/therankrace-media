@@ -211,16 +211,27 @@ def gql(query):
             time.sleep(10)
 
 
+KNOWN_CHANNEL, KNOWN_ORG = "6af95bb0ece6dfde5fceb194", "6ae0788be586811d71fdec73"  # last-resort ids if the Buffer lookup returns nothing
+
+
 def channel_id():
-    o = gql("query { account { organizations { id name } } }")["data"]["account"]["organizations"]
     if os.environ.get("BUFFER_CHANNEL_ID"):
+        o = gql("query { account { organizations { id name } } }")["data"]["account"]["organizations"]
         return os.environ["BUFFER_CHANNEL_ID"], o[0]["id"]
-    for org in o:
-        ch = gql('query { channels(input: {organizationId: "%s"}) { id service name } }' % org["id"])["data"]["channels"]
-        for c in ch:
-            if c["service"] == "instagram":
-                return c["id"], org["id"]
-    raise RuntimeError("no Instagram channel in Buffer")
+    for attempt in range(4):  # Buffer sometimes answers with null data for a moment: retry, then use the known ids
+        try:
+            o = gql("query { account { organizations { id name } } }")["data"]["account"]["organizations"]
+            for org in o:
+                ch = gql('query { channels(input: {organizationId: "%s"}) { id service name } }' % org["id"])["data"]["channels"]
+                for c in ch:
+                    if c["service"] == "instagram":
+                        return c["id"], org["id"]
+            raise RuntimeError("no Instagram channel in Buffer")
+        except (TypeError, KeyError) as e:
+            log("buffer lookup empty, retry", attempt, repr(e)[:80])
+            time.sleep(10)
+    log("buffer lookup failed: using the known channel and organization ids")
+    return KNOWN_CHANNEL, KNOWN_ORG
 
 
 def schedule(text, url, due, thumb_ms=None, title=None):
