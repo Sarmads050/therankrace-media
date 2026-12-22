@@ -46,7 +46,7 @@ CAT_TAGS = {"military": "#military #defense", "economy": "#economy #gdp", "finan
             "health": "#health #healthcare", "transport": "#transport #travel", "food": "#food #agriculture"}
 SLOT_HOUR = {1: 18, 2: 21}
 # "countdown" = #10 -> #1 reveal (~27 s, big readable cards); "race" = the old 43 s bar race. Switch with the env var REEL_FORMAT.
-REEL_FORMAT = os.environ.get("REEL_FORMAT", "race")  # owner (2026-11-21) wants the bar-race format back
+REEL_FORMAT = os.environ.get("REEL_FORMAT", "versus")  # owner (2026-12-23): daily "Pakistan vs X" quiz Reels; "race" = the old bar races
 META = {}
 
 
@@ -308,6 +308,66 @@ def summary(md):
             f.write(md)
 
 
+def versus_main(a, today, due):
+    """'Pakistan vs X' quiz Reel: opponents rotate (least recently used first); slot 1 and 2 take different ones."""
+    import versus_daily as VD
+    tags = subprocess.run(["gh", "release", "list", "-R", REPO, "-L", "1000", "--json", "tagName", "--jq", ".[].tagName"],
+                          capture_output=True, text=True, check=True).stdout.split()
+    order = VD.order_opponents(tags)
+    log(f"versus: opponent order (oldest first): {order[:8]}")
+    if a.topic:
+        tries = [a.topic.split(",")[(a.slot - 1) % len(a.topic.split(","))].upper()]
+    else:
+        tries = order[a.slot - 1::2] + order[:a.slot - 1]  # slot 1 takes 1st, 3rd, ... ; slot 2 takes 2nd, 4th, ...
+        tries = tries[:6]
+    errors = []
+    for iso in tries:
+        try:
+            log(f"=== slot {a.slot} versus {iso} date {today}")
+            slug, out, cfg, text, title, score = VD.make(iso, str(today), os.path.join("work", f"versus_{a.slot}"))
+            dur = verify_video(out)
+            break
+        except Exception as e:  # noqa
+            log("OPPONENT FAILED", iso, repr(e))
+            errors.append(f"{iso}: {e!r}")
+            if a.topic:
+                raise
+    else:
+        raise SystemExit("all opponents failed: " + "; ".join(errors))
+    log(f"--- caption ---\n{text}\nscore Pakistan {score[0]} - {score[1]}")
+    os.makedirs("work", exist_ok=True)
+    open(os.path.join("work", f"caption_slot{a.slot}.txt"), "w", encoding="utf-8").write(text)
+    summ = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summ:
+        with open(summ, "a", encoding="utf-8") as f:
+            f.write(f"### Slot {a.slot}: {slug} ({dur:.1f}s) score {score[0]}-{score[1]}\n\n```\n{text}\n```\n\nfailed before it: {errors or 'none'}\n")
+    if a.dry_run:
+        log("dry run: not uploading/scheduling")
+        return
+    url = upload(slug, str(today), out)
+    try:
+        post = schedule(text, url, due, thumb_ms=3000, title=title[:90])
+        if post.get("skipped"):
+            raise RuntimeError("slot taken meanwhile")
+    except Exception:
+        subprocess.run(["gh", "release", "delete", f"{slug}-race-{today}", "-R", REPO, "--cleanup-tag", "-y"])
+        raise
+    log("SCHEDULED", post)
+
+
+def verify_video(out):
+    p = subprocess.run([FFMPEG, "-hide_banner", "-i", out, "-af", "volumedetect", "-f", "null", "-"], capture_output=True, text=True)
+    t = p.stderr
+    m = re.search(r"Duration: (\d+):(\d+):([\d.]+)", t)
+    dur = int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3))
+    mv = re.search(r"mean_volume: (-?[\d.]+) dB", t)
+    assert "1080x1920" in t and " 60 fps" in t, "bad video format"
+    assert 90 <= dur <= 119.5, f"bad duration {dur}"
+    assert mv and -26 <= float(mv.group(1)) <= -8, f"bad audio level {mv and mv.group(1)}"
+    log(f"verified {out}: {dur:.1f}s mean {mv.group(1)} dB")
+    return dur
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--slot", type=int, required=True, choices=[1, 2])
@@ -336,6 +396,9 @@ def main():
             log(f"slot {a.slot}: a post already exists at {due} ({pid}); nothing to do")
             summary(f"### Slot {a.slot}: already scheduled for {due:%Y-%m-%d %H:%M}, skipped\n\n")
             return
+    if REEL_FORMAT == "versus":
+        versus_main(a, today, due)
+        return
     # NEVER REPEAT: every topic is used exactly once. The two slots take alternate topics of the unused list.
     recent = used_topics()
     unused = [t for t in ORDER if t not in recent]

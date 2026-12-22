@@ -1,7 +1,7 @@
 name: daily-reels
 
 # Runs on GitHub's servers: no laptop, no Claude. 03:00 UTC = 08:00 Pakistan time.
-# Makes 2 Top-10 race videos and schedules them in Buffer for 6 PM and 9 PM PKT.
+# Makes 2 'Pakistan vs X' quiz Reels (10 rounds, Urdu voice-over) and schedules them in Buffer for 6 PM and 9 PM PKT.
 on:
   schedule:
     - cron: "23 1 * * *"
@@ -12,7 +12,7 @@ on:
         type: boolean
         default: true
       topic:
-        description: "Force a topic slug (optional)"
+        description: "Force an opponent ISO3 code, e.g. BGD (optional)"
         type: string
         default: ""
 
@@ -33,6 +33,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
       BUFFER_CHANNEL_ID: ${{ secrets.BUFFER_CHANNEL_ID }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}  # optional: Kore voice; without it the free Edge Urdu voice is used
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
