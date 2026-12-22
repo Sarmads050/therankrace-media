@@ -89,16 +89,18 @@ def edge_clip(work, name, text):
     mp3, wav = os.path.join(work, name + ".mp3"), os.path.join(work, name + ".wav")
 
     async def go():
-        await edge_tts.Communicate(text, EDGE_VOICE, rate=EDGE_RATE, pitch=EDGE_PITCH).save(mp3)
+        await asyncio.wait_for(edge_tts.Communicate(text, EDGE_VOICE, rate=EDGE_RATE, pitch=EDGE_PITCH).save(mp3), 40)
 
-    for attempt in range(6):  # the free voice service sometimes returns nothing: retry
+    for attempt in range(10):  # the free voice service sometimes returns nothing or hangs: retry
         try:
+            if os.path.exists(mp3):
+                os.remove(mp3)
             asyncio.run(go())
             if os.path.getsize(mp3) > 2000:
                 break
         except Exception as e:  # noqa
             log("edge retry", name, attempt, type(e).__name__)
-        time.sleep(3 + 2 * attempt)
+        time.sleep(2 + 2 * attempt)
     else:
         raise RuntimeError("edge voice failed for " + name)
     to_wav(mp3, wav, 0)
@@ -142,7 +144,7 @@ def lib_clip(work, key, text):
         to_wav(mp3, wav, 0)
         return _trim(_read(wav))
     log("clip missing in library, live voice:", key)
-    if os.environ.get("GEMINI_API_KEY"):
+    if os.environ.get("VERSUS_GEMINI"):  # off by default: the free Gemini tier allows only 10 requests a day
         try:
             return gemini_clip(work, key, text)
         except Exception as e:  # noqa

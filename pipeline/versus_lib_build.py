@@ -1,5 +1,5 @@
-"""One-off: record every voice clip the daily Pakistan-vs-X Reel needs, with Gemini TTS (voice Kore), into assets/versus_voice/<key>.mp3.
-Resumable (skips clips that exist). Needs GEMINI_API_KEY in the environment.  python versus_lib_build.py [--list]"""
+"""One-off: record every voice clip the daily Pakistan-vs-X Reel needs, with the free Edge voice ur-PK-AsadNeural, into assets/versus_voice/<key>.mp3.
+Resumable (skips clips that exist).   python versus_lib_build.py [--list]"""
 import os
 import subprocess
 import sys
@@ -29,12 +29,12 @@ work = os.path.join(HERE, "..", "work", "libbuild")
 os.makedirs(work, exist_ok=True)
 todo = [(k, t) for k, t in texts.items() if not os.path.exists(os.path.join(VV.LIBDIR, k + ".mp3"))]
 print(len(todo), "clips to record of", len(texts), flush=True)
+import shutil
 for n, (k, t) in enumerate(todo):
     try:
-        VV.gemini_clip(work, k, t)  # writes work/<k>.wav (trimmed audio is returned; the wav is the full clip)
+        VV.edge_clip(work, k, t)  # leaves work/<k>.mp3
     except Exception as e:  # noqa
         print("FAILED", k, repr(e)[:120], flush=True)
         continue
-    subprocess.run([FFMPEG, "-y", "-loglevel", "error", "-i", os.path.join(work, k + ".wav"), "-ac", "1", "-b:a", "80k",
-                    os.path.join(VV.LIBDIR, k + ".mp3")], check=True)
+    shutil.copyfile(os.path.join(work, k + ".mp3"), os.path.join(VV.LIBDIR, k + ".mp3"))
     print(n + 1, "/", len(todo), k, flush=True)
